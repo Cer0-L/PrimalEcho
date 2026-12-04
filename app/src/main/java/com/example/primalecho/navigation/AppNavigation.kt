@@ -53,7 +53,7 @@ fun AppNavigation(navController: NavHostController) {
     // Título e imagen según el módulo
     val (tituloModulo, imagenModulo) = when (currentRoute) {
         "inicio" -> "Inicio" to R.drawable.monstersinlog
-        "personajes" -> "Mundo y Personajes" to R.drawable.logoempresa
+        "personajes" -> "Personajes" to R.drawable.logoempresa
         "como_jugar" -> "Cómo Jugar" to R.drawable.logoempresa
         "novedades" -> "Novedades" to R.drawable.logoempresa
         "progresos" -> "Progreso" to R.drawable.logoempresa
