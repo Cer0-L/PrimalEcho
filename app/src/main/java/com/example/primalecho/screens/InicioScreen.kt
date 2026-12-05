@@ -254,16 +254,6 @@ fun InicioScreen(
                 label = "Facebook",
                 onClick = { abrirEnlace("https://www.facebook.com/share/1VeAKT5VEw/") }
             )
-            SocialLinkRow(
-                iconRes = R.drawable.tiktoklog,
-                label = "TikTok",
-                onClick = { abrirEnlace("") }
-            )
-            SocialLinkRow(
-                iconRes = R.drawable.xlog,
-                label = "X / Twitter",
-                onClick = { abrirEnlace("") }
-            )
         }
     }
 }
