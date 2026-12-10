@@ -1,3 +1,8 @@
+/*
+ * AuthDialogs.kt: ventanas de inicio de sesión y registro.
+ * Solo validan los datos que escribe el usuario; la llamada a Firebase la hace
+ * ProgresoScreen por medio de FirebaseRepository.
+ */
 package com.example.primalecho.components
 
 import androidx.compose.foundation.background
@@ -25,6 +30,16 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.primalecho.ui.theme.*
 
+/**
+ * Ventana para iniciar sesión con correo y contraseña.
+ * Revisa que el correo tenga @ y que la contraseña no esté vacía antes de enviar.
+ *
+ * @param onDismiss cierra la ventana.
+ * @param onSwitchToRegister cambia a la ventana de registro.
+ * @param onSubmit recibe el correo y la contraseña ya validados.
+ * @param isLoading muestra el indicador de carga y bloquea los campos.
+ * @param errorMessage error que regresó Firebase (tiene prioridad sobre los errores locales).
+ */
 @Composable
 fun LoginDialog(
     onDismiss: () -> Unit,
@@ -122,6 +137,14 @@ fun LoginDialog(
     }
 }
 
+/**
+ * Ventana para crear una cuenta nueva (nombre, correo, contraseña y confirmación).
+ * Valida los campos y que ambas contraseñas coincidan antes de enviar.
+ *
+ * @param onSubmit recibe nombre, correo y contraseña ya validados.
+ * @param isLoading muestra el indicador de carga y bloquea los campos.
+ * @param errorMessage error que regresó Firebase, por ejemplo correo ya registrado.
+ */
 @Composable
 fun RegisterDialog(
     onDismiss: () -> Unit,
@@ -245,6 +268,9 @@ fun RegisterDialog(
 
 // COMPONENTES INTERNOS DEL MODAL ==========================================================
 
+/**
+ * Marco común de las dos ventanas: fondo, borde, título y botón para cerrar.
+ */
 @Composable
 private fun EchoAuthDialogContainer(
     eyebrow: String,
@@ -311,6 +337,9 @@ private fun EchoAuthDialogContainer(
     }
 }
 
+/**
+ * Campo de texto con etiqueta; si es de contraseña oculta los caracteres.
+ */
 @Composable
 private fun EchoAuthField(
     label: String,
@@ -375,6 +404,9 @@ private fun EchoAuthField(
     }
 }
 
+/**
+ * Aviso de color dentro del formulario para mostrar errores.
+ */
 @Composable
 private fun EchoFormBanner(
     text: String,

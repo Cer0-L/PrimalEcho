@@ -1,3 +1,8 @@
+/*
+ * EchoComponents.kt: componentes visuales reutilizables.
+ * Siguen el mismo estilo de la PWA de Primal Echo (colores de echo.css) para que
+ * la app y el sitio web se vean como parte del mismo producto.
+ */
 package com.example.primalecho.components
 
 import androidx.compose.foundation.BorderStroke
@@ -28,6 +33,11 @@ import com.example.primalecho.ui.theme.*
 
 // COMPONENTES GLOBALES =========================================================================
 
+/**
+ * Texto pequeño en mayúsculas y color cian que va encima de un título ("eyebrow").
+ *
+ * @param text texto a mostrar; se convierte a mayúsculas.
+ */
 @Composable
 fun EchoEyebrow(
     text: String,
@@ -43,6 +53,14 @@ fun EchoEyebrow(
     )
 }
 
+/**
+ * Encabezado grande de una pantalla, con fondo degradado.
+ *
+ * @param eyebrow texto pequeño superior.
+ * @param title título principal.
+ * @param subtitle descripción corta debajo del título.
+ * @param eyebrowLogoRes logo opcional que aparece junto al eyebrow.
+ */
 @Composable
 fun EchoPageHero(
     eyebrow: String,
@@ -92,6 +110,11 @@ fun EchoPageHero(
         }
     }
 }
+/**
+ * Enlace de texto con flecha (↗) y línea inferior.
+ *
+ * @param onClick acción al tocarlo (navegar, abrir correo, etc.).
+ */
 @Composable
 fun EchoEditorialLink(
     text: String,
@@ -128,6 +151,12 @@ fun EchoEditorialLink(
     }
 }
 
+/**
+ * Recuadro con un consejo dicho por Kiro, el compañero de Kael.
+ *
+ * @param tip texto del consejo.
+ * @param imageRes imagen de Kiro que acompaña al texto.
+ */
 @Composable
 fun KiroTipBox(
     tip: String,
@@ -162,12 +191,24 @@ fun KiroTipBox(
 
 // PANEL DE CONTROLES ======================================================================
 
+/**
+ * Acción del juego con sus teclas en teclado y sus botones en el mando.
+ *
+ * @property action nombre de la acción (Moverse, Dash...).
+ * @property keyboardKeys teclas que la ejecutan en PC.
+ * @property gamepadKeys botones del mando; el color es para los botones A/B/X/Y (null si no tiene).
+ */
 data class ControlBinding(
     val action: String,
     val keyboardKeys: List<String>,
     val gamepadKeys: List<Pair<String, Color?>>
 )
 
+/**
+ * Tabla de controles con un selector para alternar entre Teclado y Mando Xbox.
+ *
+ * @param bindings lista de acciones a mostrar.
+ */
 @Composable
 fun ControlsPanel(bindings: List<ControlBinding>) {
     var isGamepad by remember { mutableStateOf(false) }
@@ -231,6 +272,9 @@ fun ControlsPanel(bindings: List<ControlBinding>) {
     }
 }
 
+/**
+ * Botón del selector Teclado / Mando; se resalta cuando está activo.
+ */
 @Composable
 private fun ToggleButtonItem(
     label: String,
@@ -252,6 +296,9 @@ private fun ToggleButtonItem(
     }
 }
 
+/**
+ * Dibuja una tecla del teclado como una pequeña etiqueta.
+ */
 @Composable
 private fun KbdChip(text: String) {
     Box(
@@ -269,6 +316,9 @@ private fun KbdChip(text: String) {
     }
 }
 
+/**
+ * Dibuja un botón del mando: círculo de color para A/B/X/Y y rectángulo para los demás.
+ */
 @Composable
 private fun PadKeyChip(text: String, faceColor: Color?) {
     val isFace = faceColor != null
@@ -292,6 +342,9 @@ private fun PadKeyChip(text: String, faceColor: Color?) {
 }
 
 
+/**
+ * Fila con el ícono y nombre de una red social; al tocarla abre el enlace.
+ */
 @Composable
 fun SocialLinkRow(
     iconRes: Int,
@@ -320,6 +373,11 @@ fun SocialLinkRow(
         )
     }
 }
+/**
+ * Sección de contenido con eyebrow, título, descripción opcional y contenido libre.
+ *
+ * @param content elementos que se colocan debajo del encabezado.
+ */
 @Composable
 fun SectionContainer(
     eyebrow: String,
@@ -349,6 +407,9 @@ fun SectionContainer(
     }
 }
 
+/**
+ * Paso del recorrido del juego (tutorial, nivel 1, nivel 2) con una línea lateral cian.
+ */
 @Composable
 fun PathStepCard(
     eyebrow: String?,

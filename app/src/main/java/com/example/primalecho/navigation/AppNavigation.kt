@@ -1,3 +1,8 @@
+/*
+ * AppNavigation.kt: estructura general de la app.
+ * Contiene la barra superior (logo y título del módulo), la barra de navegación
+ * inferior y el NavHost que decide qué pantalla se muestra en cada ruta.
+ */
 package com.example.primalecho.navigation
 
 import androidx.compose.foundation.Image
@@ -29,12 +34,20 @@ import com.example.primalecho.R
 import com.example.primalecho.screens.*
 import com.example.primalecho.ui.theme.*
 
+/**
+ * Elemento de la barra inferior: ruta de destino, texto e ícono.
+ */
 private data class BottomNavItem(
     val route: String,
     val label: String,
     val icon: ImageVector
 )
 
+/**
+ * Arma el Scaffold principal de la app.
+ *
+ * @param navController controlador de navegación creado en [com.example.primalecho.MainActivity].
+ */
 @Composable
 fun AppNavigation(navController: NavHostController) {
     val items = listOf(
@@ -45,6 +58,7 @@ fun AppNavigation(navController: NavHostController) {
         BottomNavItem("progresos", "Progreso", Icons.Default.Star)
     )
 
+    // Ruta actual: sirve para resaltar la pestaña activa y cambiar el título.
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
@@ -58,6 +72,8 @@ fun AppNavigation(navController: NavHostController) {
         else -> "inicio" to R.drawable.logoempresa
     }
 
+    // Cambia de pantalla sin apilar copias: vuelve al inicio del grafo, guarda el estado
+    // de la pantalla anterior y lo restaura si el usuario regresa a ella.
     fun navigateTo(route: String) {
         navController.navigate(route) {
             popUpTo(navController.graph.startDestinationId) { saveState = true }
@@ -123,6 +139,7 @@ fun AppNavigation(navController: NavHostController) {
             }
         }
     ) { innerPadding ->
+        // Pantallas registradas. Cada composable() asocia una ruta con su pantalla.
         NavHost(
             navController = navController,
             startDestination = "inicio",

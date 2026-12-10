@@ -1,3 +1,6 @@
+/*
+ * Theme.kt: tema oscuro de Material 3 con los colores y formas de Primal Echo.
+ */
 package com.example.primalecho.ui.theme
 
 import android.app.Activity
@@ -12,6 +15,9 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 
+/**
+ * Esquema de color oscuro: fondo tinta, textos claros y acento cian.
+ */
 private val PrimalEchoColorScheme = darkColorScheme(
     primary = EchoAccent,
     onPrimary = EchoOnAccent,
@@ -27,12 +33,19 @@ private val PrimalEchoColorScheme = darkColorScheme(
     outlineVariant = EchoLineStrong
 )
 
+/**
+ * Bordes redondeados (14 dp, igual que --radius de la PWA).
+ */
 val PrimalEchoShapes = Shapes(
     small = RoundedCornerShape(10.dp),
     medium = RoundedCornerShape(14.dp), // --radius: 14px
     large = RoundedCornerShape(14.dp)
 )
 
+/**
+ * Aplica el tema a toda la app y pinta la barra de estado y la de navegación del sistema
+ * con los colores del juego.
+ */
 @Composable
 fun PrimalEchoTheme(
     content: @Composable () -> Unit

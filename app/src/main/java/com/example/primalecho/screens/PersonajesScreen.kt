@@ -1,3 +1,6 @@
+/*
+ * PersonajesScreen.kt: aliados (Kael, Kiro, Orin) y guardianes del juego.
+ */
 package com.example.primalecho.screens
 
 import androidx.compose.foundation.Image
@@ -25,6 +28,12 @@ import com.example.primalecho.R
 import com.example.primalecho.components.*
 import com.example.primalecho.ui.theme.*
 
+/**
+ * Pantalla de Personajes. Muestra en tarjetas a los aliados (Kael, Kiro y Orin) y a los
+ * guardianes (Atlas, Aeris, Centinela Rex y NÉMESIS) con su imagen, rol y descripción.
+ *
+ * @param onNavigateToComoJugar abre la guía desde una tarjeta.
+ */
 @Composable
 fun PersonajesScreen(
     onNavigateToComoJugar: () -> Unit = {}
@@ -129,6 +138,14 @@ fun PersonajesScreen(
     }
 }
 
+/**
+ * Tarjeta de un personaje.
+ *
+ * @param stage nivel donde aparece (opcional).
+ * @param imageRes ilustración del personaje.
+ * @param linkText texto del enlace opcional.
+ * @param isLocked muestra la tarjeta como bloqueada (sin spoiler).
+ */
 @Composable
 private fun RosterCard(
     name: String,

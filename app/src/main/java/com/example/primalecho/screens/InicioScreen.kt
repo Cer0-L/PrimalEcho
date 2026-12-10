@@ -1,3 +1,7 @@
+/*
+ * InicioScreen.kt: pantalla principal de la app.
+ * Portada del juego, historia, recorrido por niveles y contacto (correo y redes).
+ */
 package com.example.primalecho.screens
 
 import android.content.Intent
@@ -29,6 +33,14 @@ import com.example.primalecho.R
 import com.example.primalecho.components.*
 import com.example.primalecho.ui.theme.*
 
+/**
+ * Pantalla de inicio. Es lo primero que ve el usuario: portada con el logo, la historia
+ * de Kael y Kiro, una vista previa del tutorial y los dos niveles, y los datos de contacto.
+ * Los botones de la portada llevan a la guía y al catálogo de personajes.
+ *
+ * @param onNavigateToComoJugar abre la guía de Cómo jugar.
+ * @param onNavigateToPersonajes abre la pantalla de Personajes.
+ */
 @Composable
 fun InicioScreen(
     onNavigateToComoJugar: () -> Unit = {},
@@ -36,6 +48,7 @@ fun InicioScreen(
 ) {
     val context = LocalContext.current
 
+    // Abre una URL en el navegador del teléfono (se ignora si está vacía).
     fun abrirEnlace(url: String) {
         if (url.isNotBlank()) {
             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
@@ -193,7 +206,7 @@ fun InicioScreen(
         HorizontalDivider(color = EchoLine)
         Spacer(modifier = Modifier.height(16.dp))
 
-        //CONTACTO
+        // CONTACTO: correo del estudio y redes oficiales (Instagram y Facebook)
         EchoPageHero(
             eyebrow = "MONSTERBYTE STUDIOS",
             title = "Seguimos\nconstruyendo este mundo.",
@@ -258,6 +271,9 @@ fun InicioScreen(
     }
 }
 
+/**
+ * Tarjeta con imagen, estado y descripción de un nivel del juego; al tocarla abre la guía.
+ */
 @Composable
 private fun LevelPreviewCard(
     imageRes: Int,

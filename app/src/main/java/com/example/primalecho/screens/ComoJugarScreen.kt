@@ -1,3 +1,7 @@
+/*
+ * ComoJugarScreen.kt: guía del juego de PC.
+ * Recorrido, controles (teclado y mando), objetos del brazalete y consejos.
+ */
 package com.example.primalecho.screens
 
 import androidx.compose.foundation.Image
@@ -32,14 +36,20 @@ import com.example.primalecho.ui.theme.*
 import kotlinx.coroutines.launch
 import com.example.primalecho.R
 
+/**
+ * Pantalla Cómo jugar. Usa una lista desplazable con una barra de accesos rápidos
+ * que lleva a cada sección (El recorrido, Controles, Brazalete y Supervivencia).
+ */
 @Composable
 fun ComoJugarScreen(
     onNavigateToPersonajes: () -> Unit = {}
 ) {
+    // Estado de la lista (para desplazarse a una sección) y pestaña resaltada.
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
     var activeTab by remember { mutableIntStateOf(0) }
 
+    // Accesos rápidos: texto del botón e índice del elemento de la lista al que lleva.
     val navItems = listOf(
         "El recorrido" to 1,
         "Controles" to 2,
@@ -47,6 +57,7 @@ fun ComoJugarScreen(
         "Supervivencia" to 4
     )
 
+    // Controles de Kael durante el juego.
     val movementControls = remember {
         listOf(
             ControlBinding("Moverse", listOf("A", "D", "←", "→"), listOf("Stick" to null, "Cruceta" to null)),
@@ -58,6 +69,7 @@ fun ComoJugarScreen(
         )
     }
 
+    // Controles dentro del menú del brazalete.
     val braceletControls = remember {
         listOf(
             ControlBinding("Abrir / cerrar", listOf("Tab"), listOf("Start" to null)),
@@ -299,6 +311,9 @@ fun ComoJugarScreen(
     }
 }
 
+/**
+ * Fila con el ícono, nombre y uso de un objeto del brazalete.
+ */
 @Composable
 private fun BraceletItemRow(
     title: String,

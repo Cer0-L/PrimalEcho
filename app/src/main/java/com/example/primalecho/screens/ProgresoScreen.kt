@@ -1,3 +1,8 @@
+/*
+ * ProgresoScreen.kt: pantalla "Mi progreso".
+ * Permite iniciar sesión o crear cuenta con Firebase Authentication y muestra la
+ * partida que el juego de PC guardó en Cloud Firestore (jugadores/{uid}).
+ */
 package com.example.primalecho.screens
 
 import androidx.compose.foundation.BorderStroke
@@ -10,15 +15,18 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -27,17 +35,38 @@ import com.example.primalecho.components.EchoEyebrow
 import com.example.primalecho.ui.theme.*
 import com.example.primalecho.components.LoginDialog
 import com.example.primalecho.components.RegisterDialog
+import com.example.primalecho.data.FirebaseException
+import com.example.primalecho.data.FirebaseRepository
+import com.example.primalecho.data.PartidaMapper
+import com.example.primalecho.data.Sesion
+import kotlinx.coroutines.launch
 
 // MODELOS DE ESTADO =======================================================================
 
+/**
+ * Estados posibles de la pantalla. Según el estado se dibuja una vista distinta.
+ * - Cargando: se está leyendo la partida.
+ * - SinSesion: no hay cuenta iniciada.
+ * - SinPartida: la cuenta existe pero aún no juega en PC.
+ * - Error: falló la conexión o la sesión.
+ * - Partida: hay datos que mostrar.
+ */
 sealed interface ProgresoUiState {
+    /** Se está leyendo la partida en Firestore. */
     data object Cargando : ProgresoUiState
+    /** Usuario invitado: se muestran los botones de iniciar sesión y crear cuenta. */
     data object SinSesion : ProgresoUiState
+    /** Hay sesión, pero jugadores/{uid} no existe todavía. */
     data class SinPartida(val correo: String) : ProgresoUiState
+    /** No se pudo leer; isLoggedIn indica si se ofrece reintentar o volver a entrar. */
     data class Error(val isLoggedIn: Boolean = false) : ProgresoUiState
+    /** Partida lista para mostrarse. */
     data class Partida(val data: PartidaData) : ProgresoUiState
 }
 
+/**
+ * Datos de la partida ya convertidos a texto para la interfaz (los arma PartidaMapper).
+ */
 data class PartidaData(
     val correo: String,
     val nombreUsuario: String,
@@ -51,6 +80,7 @@ data class PartidaData(
     val atlasDerrotado: Boolean = false,
     val aerisDerrotado: Boolean = false,
     val centinelaRexDerrotado: Boolean = false,
+    val nemesisDerrotado: Boolean = false,
     val frutas: Int = 0,
     val nucleos: Int = 0,
     val fragmentos: Int = 0,
@@ -63,17 +93,55 @@ data class PartidaData(
 
 // PANTALLA ================================================================================
 
+/**
+ * "Mi progreso": inicia sesión con Firebase Authentication y lee la partida guardada
+ * en Firestore (jugadores/{uid}), el mismo documento que escribe el juego de PC.
+ */
 @Composable
-fun ProgresoScreen(
-    initialState: ProgresoUiState = ProgresoUiState.SinSesion,
-    onLoginSubmit: (email: String, password: String) -> Unit = { _, _ -> },
-    onRegisterSubmit: (nombre: String, email: String, password: String) -> Unit = { _, _, _ -> },
-    onLogoutClick: () -> Unit = {},
-    onRetryClick: () -> Unit = {}
-) {
-    var uiState by remember { mutableStateOf(initialState) }
+fun ProgresoScreen() {
+    val context = LocalContext.current
+    // Acceso a Firebase y alcance para lanzar las peticiones de red sin bloquear la interfaz.
+    val repo = remember { FirebaseRepository(context) }
+    val scope = rememberCoroutineScope()
+
+    // Si ya había sesión guardada en el teléfono se empieza cargando la partida.
+    var sesion by remember { mutableStateOf(repo.sesionGuardada()) }
+    var uiState by remember {
+        mutableStateOf<ProgresoUiState>(
+            if (sesion != null) ProgresoUiState.Cargando else ProgresoUiState.SinSesion
+        )
+    }
     var showLogin by remember { mutableStateOf(false) }
     var showRegister by remember { mutableStateOf(false) }
+    // Estado de las ventanas de acceso: cargando y mensaje de error de Firebase.
+    var authLoading by remember { mutableStateOf(false) }
+    var authError by remember { mutableStateOf<String?>(null) }
+
+    // Lee jugadores/{uid} y cambia el estado: Partida, SinPartida o Error.
+    fun cargarPartida(s: Sesion) {
+        uiState = ProgresoUiState.Cargando
+        scope.launch {
+            uiState = try {
+                val partida = repo.leerPartida(s)
+                if (partida == null) ProgresoUiState.SinPartida(s.correo)
+                else ProgresoUiState.Partida(PartidaMapper.aPantalla(partida, s))
+            } catch (e: FirebaseException) {
+                ProgresoUiState.Error(isLoggedIn = true)
+            }
+        }
+    }
+
+    // Borra la sesión del teléfono y regresa a la vista sin sesión.
+    fun cerrarSesion() {
+        repo.cerrarSesion()
+        sesion = null
+        uiState = ProgresoUiState.SinSesion
+    }
+
+    // Al abrir la pantalla con una sesión guardada, se lee la partida.
+    LaunchedEffect(Unit) {
+        sesion?.let { cargarPartida(it) }
+    }
 
     Column(
         modifier = Modifier
@@ -114,30 +182,23 @@ fun ProgresoScreen(
             when (val state = uiState) {
                 is ProgresoUiState.Cargando -> VistaCargando()
                 is ProgresoUiState.SinSesion -> VistaSinSesion(
-                    onLoginClick = { showLogin = true },
-                    onRegisterClick = { showRegister = true }
+                    onLoginClick = { authError = null; showLogin = true },
+                    onRegisterClick = { authError = null; showRegister = true }
                 )
                 is ProgresoUiState.SinPartida -> VistaSinPartida(
                     correo = state.correo,
-                    onLogoutClick = {
-                        uiState = ProgresoUiState.SinSesion
-                        onLogoutClick()
-                    }
+                    onRefreshClick = { sesion?.let { cargarPartida(it) } },
+                    onLogoutClick = { cerrarSesion() }
                 )
                 is ProgresoUiState.Error -> VistaError(
                     isLoggedIn = state.isLoggedIn,
-                    onRetryClick = onRetryClick,
-                    onLogoutClick = {
-                        uiState = ProgresoUiState.SinSesion
-                        onLogoutClick()
-                    }
+                    onRetryClick = { sesion?.let { cargarPartida(it) } },
+                    onLogoutClick = { cerrarSesion() }
                 )
                 is ProgresoUiState.Partida -> VistaPartida(
                     data = state.data,
-                    onLogoutClick = {
-                        uiState = ProgresoUiState.SinSesion
-                        onLogoutClick()
-                    }
+                    onRefreshClick = { sesion?.let { cargarPartida(it) } },
+                    onLogoutClick = { cerrarSesion() }
                 )
             }
         }
@@ -146,59 +207,70 @@ fun ProgresoScreen(
     // MODALES DE ACCESO
     if (showLogin) {
         LoginDialog(
-            onDismiss = { showLogin = false },
+            onDismiss = { if (!authLoading) showLogin = false },
             onSwitchToRegister = {
+                authError = null
                 showLogin = false
                 showRegister = true
             },
             onSubmit = { email, password ->
-                onLoginSubmit(email, password)
-                val nombre = email.substringBefore("@").ifBlank { "Explorador" }
-                uiState = ProgresoUiState.Partida(
-                    PartidaData(
-                        correo = email,
-                        nombreUsuario = nombre,
-                        actualizado = "14 de abril de 2026, 20:54",
-                        nivelEtiqueta = "NIVEL 2",
-                        nivel = "Instalaciones abandonadas",
-                        checkpoint = "Acceso a las instalaciones",
-                        jefesResumen = "2 de 3",
-                        corazones = "6",
-                        llave = "Obtenida",
-                        atlasDerrotado = true,
-                        aerisDerrotado = true,
-                        centinelaRexDerrotado = false,
-                        frutas = 2,
-                        nucleos = 1,
-                        fragmentos = 4,
-                        chips = 2,
-                        mejoras = listOf("Vitalidad I", "Lanza I", "Flechas I"),
-                        piezasArco = listOf("Empuñadura", "Cuerda")
-                    )
-                )
-                showLogin = false
-            }
+                authLoading = true
+                authError = null
+                scope.launch {
+                    try {
+                        // Firebase Auth: signInWithPassword. Si funciona, se lee la partida.
+                        val s = repo.iniciarSesion(email, password)
+                        sesion = s
+                        showLogin = false
+                        cargarPartida(s)
+                    } catch (e: FirebaseException) {
+                        authError = e.message
+                    } finally {
+                        authLoading = false
+                    }
+                }
+            },
+            isLoading = authLoading,
+            errorMessage = authError
         )
     }
 
     if (showRegister) {
         RegisterDialog(
-            onDismiss = { showRegister = false },
+            onDismiss = { if (!authLoading) showRegister = false },
             onSwitchToLogin = {
+                authError = null
                 showRegister = false
                 showLogin = true
             },
             onSubmit = { nombre, email, password ->
-                onRegisterSubmit(nombre, email, password)
-                uiState = ProgresoUiState.SinPartida(correo = email)
-                showRegister = false
-            }
+                authLoading = true
+                authError = null
+                scope.launch {
+                    try {
+                        // Firebase Auth: signUp + perfil en Firestore. Una cuenta nueva aún no tiene partida.
+                        val s = repo.registrar(nombre, email, password)
+                        sesion = s
+                        showRegister = false
+                        uiState = ProgresoUiState.SinPartida(correo = s.correo)
+                    } catch (e: FirebaseException) {
+                        authError = e.message
+                    } finally {
+                        authLoading = false
+                    }
+                }
+            },
+            isLoading = authLoading,
+            errorMessage = authError
         )
     }
 }
 
 // VISTAS DE ESTADO ========================================================================
 
+/**
+ * Indicador mientras se consulta Firestore.
+ */
 @Composable
 private fun VistaCargando() {
     Row(
@@ -221,6 +293,9 @@ private fun VistaCargando() {
     }
 }
 
+/**
+ * Invita a iniciar sesión o crear una cuenta.
+ */
 @Composable
 private fun VistaSinSesion(
     onLoginClick: () -> Unit,
@@ -253,9 +328,13 @@ private fun VistaSinSesion(
     }
 }
 
+/**
+ * Cuenta sin partida guardada: explica cómo empezar y permite actualizar o cerrar sesión.
+ */
 @Composable
 private fun VistaSinPartida(
     correo: String,
+    onRefreshClick: () -> Unit,
     onLogoutClick: () -> Unit
 ) {
     EstadoCard(
@@ -264,12 +343,19 @@ private fun VistaSinPartida(
         body = "Abre el juego en PC, inicia sesión con esta cuenta y enciende tu primera farola. Tu progreso aparecerá aquí."
     ) {
         EchoOutlineActionButton(
+            text = "Actualizar",
+            onClick = onRefreshClick
+        )
+        EchoOutlineActionButton(
             text = "Cerrar sesión",
             onClick = onLogoutClick
         )
     }
 }
 
+/**
+ * Error de conexión con opción de reintentar.
+ */
 @Composable
 private fun VistaError(
     isLoggedIn: Boolean,
@@ -294,9 +380,13 @@ private fun VistaError(
     }
 }
 
+/**
+ * Muestra la partida: nivel, checkpoint, guardianes, llave, inventario, mejoras y piezas del arco.
+ */
 @Composable
 private fun VistaPartida(
     data: PartidaData,
+    onRefreshClick: () -> Unit,
     onLogoutClick: () -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
@@ -316,6 +406,10 @@ private fun VistaPartida(
                 fontSize = 13.sp
             )
             Spacer(modifier = Modifier.height(4.dp))
+            EchoOutlineActionButton(
+                text = "Actualizar",
+                onClick = onRefreshClick
+            )
             EchoOutlineActionButton(
                 text = "Cerrar sesión",
                 onClick = onLogoutClick
@@ -346,6 +440,7 @@ private fun VistaPartida(
             JefeEstadoRow("Atlas", data.atlasDerrotado)
             JefeEstadoRow("Aeris", data.aerisDerrotado)
             JefeEstadoRow("Centinela Rex", data.centinelaRexDerrotado)
+            JefeEstadoRow("NÉMESIS", data.nemesisDerrotado)
         }
 
         // Brazalete
@@ -375,6 +470,9 @@ private fun VistaPartida(
 
 // COMPONENTES AUX ==================================================================
 
+/**
+ * Tarjeta genérica para los estados sin partida (título, texto y botones).
+ */
 @Composable
 private fun EstadoCard(
     eyebrow: String? = null,
@@ -413,6 +511,9 @@ private fun EstadoCard(
     }
 }
 
+/**
+ * Botón con borde usado para Actualizar, Reintentar y Cerrar sesión.
+ */
 @Composable
 private fun EchoOutlineActionButton(
     text: String,
@@ -436,6 +537,9 @@ private fun EchoOutlineActionButton(
     }
 }
 
+/**
+ * Título de una sección dentro de la partida.
+ */
 @Composable
 private fun SeccionTitulo(text: String) {
     Text(
@@ -446,6 +550,9 @@ private fun SeccionTitulo(text: String) {
     )
 }
 
+/**
+ * Tarjeta de resumen con un dato principal (nivel, guardianes, llave).
+ */
 @Composable
 private fun ResumenDatoCard(
     eyebrow: String,
@@ -478,6 +585,9 @@ private fun ResumenDatoCard(
     }
 }
 
+/**
+ * Fila de un guardián que indica si ya fue derrotado.
+ */
 @Composable
 private fun JefeEstadoRow(
     nombre: String,
@@ -512,6 +622,9 @@ private fun JefeEstadoRow(
     }
 }
 
+/**
+ * Cantidad de un objeto del inventario del brazalete.
+ */
 @Composable
 private fun InventarioCard(
     cantidad: Int,
@@ -541,6 +654,9 @@ private fun InventarioCard(
     }
 }
 
+/**
+ * Lista de mejoras o piezas; si está vacía muestra un texto alternativo.
+ */
 @Composable
 private fun ListaProgresoSection(
     titulo: String,

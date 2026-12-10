@@ -1,3 +1,7 @@
+/*
+ * NovedadesScreen.kt: cambios de la versión en desarrollo del juego.
+ * Por ahora el contenido es fijo (lista releaseNotes).
+ */
 package com.example.primalecho.screens
 
 import androidx.compose.foundation.BorderStroke
@@ -23,12 +27,16 @@ import com.example.primalecho.components.EchoEditorialLink
 import com.example.primalecho.components.EchoEyebrow
 import com.example.primalecho.ui.theme.*
 
+/**
+ * Pantalla de Novedades con accesos a la guía, a Personajes y al Inicio.
+ */
 @Composable
 fun NovedadesScreen(
     onNavigateToComoJugar: () -> Unit = {},
     onNavigateToPersonajes: () -> Unit = {},
     onNavigateToInicio: () -> Unit = {}
 ) {
+    // Notas de la versión que se muestran como lista.
     val releaseNotes = listOf(
         "El Claro del Despertar abre el recorrido con un tutorial paso a paso.",
         "El brazalete reúne el inventario y las mejoras de vitalidad, lanza y flechas.",

@@ -1,3 +1,7 @@
+/*
+ * Color.kt: paleta de colores de Primal Echo.
+ * Los valores Echo* vienen de las variables CSS de la PWA (echo.css y mi_progreso.css).
+ */
 package com.example.primalecho.ui.theme
 
 import androidx.compose.ui.graphics.Color
@@ -10,6 +14,7 @@ val Purple40 = Color(0xFF6650a4)
 val PurpleGrey40 = Color(0xFF625b71)
 val Pink40 = Color(0xFF7D5260)
 
+// Primera paleta de la app (antes de alinearla con la PWA); se conserva por si alguna vista la usa
 val PrimalDarkBackground = Color(0xFF0F172A)
 val PrimalCardBackground = Color(0xFF1E293B)
 val PrimalCyan = Color(0xFF00E5FF)
@@ -45,7 +50,7 @@ val EchoLineDefeated = Color(0x8873E3DF)    // .jefe.is-vencido (#73e3df88)
 val EchoCardBorder = Color(0x3BABCBD3)      // Borde de tarjetas (#abcbd33b)
 val EchoOutlineBorder = Color(0xFF78949F)   // .button-outline border
 
-// Estados de formulario (.form-error / .form-ok)
+// Estados de formulario (.form-error / .form-ok): borde, fondo y texto de los avisos
 val EchoErrorAccent = Color(0xFFFF9B7A)
 val EchoErrorBg = Color(0x14FF9B7A)
 val EchoErrorText = Color(0xFFFFD4C4)
